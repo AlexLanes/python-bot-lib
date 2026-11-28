@@ -1,6 +1,9 @@
 # std
 import typing
+from email.message import Message
+from urllib.parse import urlparse
 # interno
+from bot.sistema import Caminho
 from bot.http.response import ResponseHttp
 # externo
 import httpx
@@ -178,5 +181,38 @@ class ClienteHttp (httpx.Client):
             json=json, conteudo=conteudo, dados=dados, arquivos=arquivos,
             follow_redirects=follow_redirects, timeout=timeout
         )
+
+    def download (self, url: str, diretorio: Caminho,
+                        *,
+                        chunk_size = 1024 * 1024,
+                        metodo: METODOS_HTTP = "GET",
+                        query: types.QueryParamTypes | None = None,
+                        headers: types.HeaderTypes | None = None,
+                        json: object | None = None,
+                        conteudo: types.RequestContent | None = None,
+                        dados: types.RequestData | None = None,
+                        follow_redirects: bool = True,
+                        timeout: types.TimeoutTypes = 60) -> Caminho:
+        """Realizar o download de um arquivo para o `diretorio` desejado
+        - Feito o stream dos dados para ser mais eficiente
+        - Retornado o `Caminho` com o nome do arquivo criado"""
+        with self.stream(metodo, url, params=query, headers=headers,
+                         json=json, content=conteudo, data=dados,
+                         follow_redirects=follow_redirects, timeout=timeout) as response:
+            response.raise_for_status()
+
+            nome_arquivo = ""
+            if cd := response.headers.get("Content-Disposition"):
+                mensagem = Message()
+                mensagem["Content-Disposition"] = cd
+                nome_arquivo = mensagem.get_filename()
+            nome_arquivo = nome_arquivo or urlparse(url).path.split("/")[-1]
+
+            destino = diretorio.criar_diretorios() / nome_arquivo
+            with open(destino.path, "wb") as writer:
+                for chunk in response.iter_bytes(chunk_size=chunk_size):
+                    writer.write(chunk)
+
+            return destino
 
 __all__ = ["ClienteHttp"]

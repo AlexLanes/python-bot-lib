@@ -117,6 +117,9 @@ def download (url: str, diretorio: Caminho,
               metodo: METODOS_HTTP = "GET",
               query: types.QueryParamTypes | None = None,
               headers: types.HeaderTypes | None = None,
+              json: object | None = None,
+              conteudo: types.RequestContent | None = None,
+              dados: types.RequestData | None = None,
               follow_redirects: bool = True,
               timeout: types.TimeoutTypes = 60,
               verify: str | bool = True) -> Caminho:
@@ -124,6 +127,7 @@ def download (url: str, diretorio: Caminho,
     - Feito o stream dos dados para ser mais eficiente
     - Retornado o `Caminho` com o nome do arquivo criado"""
     with httpx.stream(metodo, url, params=query, headers=headers,
+                      json=json, content=conteudo, data=dados,
                       follow_redirects=follow_redirects, timeout=timeout, verify=verify) as response:
         response.raise_for_status()
 
