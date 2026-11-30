@@ -1,6 +1,6 @@
 # std
 from __future__ import annotations
-import os, typing, functools
+import os, typing, functools, atexit
 import pathlib, shutil, tempfile
 import mimetypes, base64, contextlib
 from datetime import datetime as Datetime
@@ -64,9 +64,11 @@ class Caminho:
         - `c.com_prefixo()`
         - `c.com_sufixo()`
     ### Modificação no Sistema
-        - `c.renomear()`, `c.copiar()`, `c.mover()`
-        - `c.apagar_arquivo()`, `c.apagar_diretorio()`
-        - `c.criar_diretorios()`, `c.limpar_diretorio()`
+        - `c.renomear()`, `c.copiar()`
+        - `c.apagar_arquivo()`, `c.mover()`
+        - `c.criar_diretorios()`, `c.apagar_diretorio()`
+        - `c.limpar_diretorio()`, `c.registrar_limpeza()`
+        - `c.descompactar()`
     """
 
     path: pathlib.Path
@@ -327,6 +329,20 @@ class Caminho:
         """Limpar os arquivos e diretórios do diretório atual"""
         for filho in self:
             filho.apagar_diretorio() if filho.diretorio() else filho.apagar_arquivo()
+        return self
+
+    def registrar_limpeza (self, limite_dias: int) -> typing.Self:
+        """Registrar a limpeza do diretório para caminhos com `caminho.data_criacao >= limite_dias`"""
+        assert limite_dias >= 1
+
+        def limpar () -> None:
+            agora = Datetime.now()
+            for filho in self:
+                delta = agora - filho.data_criacao
+                if delta.days < limite_dias: continue
+                filho.apagar_diretorio() if filho.diretorio() else filho.apagar_arquivo()
+
+        atexit.register(limpar)
         return self
 
     def descompactar (self, diretorio: Caminho | None = None) -> Caminho:
