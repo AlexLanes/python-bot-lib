@@ -188,6 +188,17 @@ class ElementoWEB:
         return self.sleep()
 
     @retry_staleness
+    def clicar_script (self) -> typing.Self:
+        """Realizar a ação de click no elemento via script
+        - Aguardado estar clicável
+        - Evita problemas de elementos na frente ou não visível"""
+        assert (driver := self.__driver()), "Navegador encerrado"
+
+        self.aguardar_clicavel()
+        driver.execute_script("arguments[0].click();", self.elemento)
+        return self.sleep()
+
+    @retry_staleness
     def limpar (self, atalho: bool = False) -> typing.Self:
         """Limpar o texto do elemento, caso suportado
         - `atalho=True` para limpar o texto do elemento por atalho `CTRL + A / BACKSPACE`

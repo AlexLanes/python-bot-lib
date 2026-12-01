@@ -105,10 +105,10 @@ class Caminho:
             yield cls(temporario)
 
     def __repr__ (self) -> str:
-        return f"<Caminho {str(self.path)!r}>"
+        return f"<Caminho {str(self.path.as_posix())!r}>"
 
     def __str__ (self) -> str:
-        return str(self.path.as_posix())
+        return str(self.path)
 
     def __truediv__ (self, fragmento: str) -> Caminho:
         return Caminho(self.string, str(fragmento))
