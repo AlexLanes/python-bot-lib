@@ -272,13 +272,23 @@ class ElementoWEB:
         return ElementoWEB(elemento, xpath, self.__driver, self)
 
     def __rshift__ (self, css: str | enum.Enum) -> ElementoWEB:
-        """Encontrar o primeiro elemento descendente do `elemento` atual com base no `css`
+        """Encontrar o primeiro elemento descendente do `elemento` atual com base no `css selector`
         - Exceção `ElementoNaoEncontrado` caso não seja encontrado
         - Operador `>>`"""
         assert self.__driver(), "Navegador encerrado"
         css = (css if isinstance(css, str) else str(css.value)).strip()
         elemento = self.elemento.find_element("css selector", css)
         return ElementoWEB(elemento, css, self.__driver, self)
+
+    def __matmul__ (self, _id: str | enum.Enum) -> ElementoWEB:
+        """Encontrar o primeiro elemento na aba atual com base no `_id`
+        - Exceção `ElementoNaoEncontrado` caso não seja encontrado
+        - Operador `@`"""
+        assert self.__driver(), "Navegador encerrado"
+        _id = (_id if isinstance(_id, str) else str(_id.value)).strip()
+        xpath = f'//*[@id="{_id}"]'
+        elemento = self.elemento.find_element("xpath", xpath)
+        return ElementoWEB(elemento, xpath, self.__driver, self)
 
     @retry_staleness
     def encontrar (self, localizador: str | enum.Enum) -> ElementoWEB:
@@ -287,8 +297,9 @@ class ElementoWEB:
         - Estratégias suportadas:
             - `xpath` se começar com `"/", "(" ou "./"`
             - `css selector` caso contrário
-        - Alternativa `elemento // "xpath"`
-        - Alternativa `elemento >> "css"`"""
+        - Alternativa `navegador @ "id"`
+        - Alternativa `navegador // "xpath"`
+        - Alternativa `navegador >> "css selector"`"""
         assert self.__driver(), "Navegador encerrado"
         localizador = (localizador if isinstance(localizador, str) else str(localizador.value)).strip()
         estrategia = "xpath" if localizador.startswith(("/", "(", "./")) else "css selector"
@@ -622,12 +633,21 @@ class Navegador:
         return ElementoWEB(elemento, xpath, weakref.ref(self.driver))
 
     def __rshift__ (self, css: str | enum.Enum) -> ElementoWEB:
-        """Encontrar o primeiro elemento na aba atual com base no `css`
+        """Encontrar o primeiro elemento na aba atual com base no `css selector`
         - Exceção `ElementoNaoEncontrado` caso não seja encontrado
         - Operador `>>`"""
         css = (css if isinstance(css, str) else str(css.value)).strip()
         elemento = self.driver.find_element("css selector", css)
         return ElementoWEB(elemento, css, weakref.ref(self.driver))
+
+    def __matmul__ (self, _id: str | enum.Enum) -> ElementoWEB:
+        """Encontrar o primeiro elemento na aba atual com base no `_id`
+        - Exceção `ElementoNaoEncontrado` caso não seja encontrado
+        - Operador `@`"""
+        _id = (_id if isinstance(_id, str) else str(_id.value)).strip()
+        xpath = f'//*[@id="{_id}"]'
+        elemento = self.driver.find_element("xpath", xpath)
+        return ElementoWEB(elemento, xpath, weakref.ref(self.driver))
 
     def encontrar (self, localizador: str | enum.Enum) -> ElementoWEB:
         """Encontrar o primeiro elemento na aba atual com base no `localizador`
@@ -635,8 +655,9 @@ class Navegador:
         - Estratégias suportadas:
             - `xpath` se começar com `"/", "(" ou "./"`
             - `css selector` caso contrário
+        - Alternativa `navegador @ "id"`
         - Alternativa `navegador // "xpath"`
-        - Alternativa `navegador >> "css"`"""
+        - Alternativa `navegador >> "css selector"`"""
         localizador = (localizador if isinstance(localizador, str) else str(localizador.value)).strip()
         estrategia = "xpath" if localizador.startswith(("/", "(", "./")) else "css selector"
         elemento = self.driver.find_element(estrategia, localizador)
