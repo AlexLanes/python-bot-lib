@@ -2,6 +2,7 @@
 from __future__ import annotations
 import time, enum, typing, base64
 import functools, weakref, contextlib
+from http.cookiejar import Cookie
 from datetime import (
     datetime  as Datetime,
     timedelta as Timedelta
@@ -798,6 +799,29 @@ class Navegador:
             writer.write(base64.b64decode(b64))
 
         return caminho
+
+    def adicionar_cookies (self, *cookies: Cookie) -> typing.Self:
+        """Adicionar os cookies de uma sessão, ou manualmente pelo `http.cookiejar.Cookie`, no `navegador`
+        - Para o `httpx` usar `*client.cookies.jar`
+        - Para o `request` usar `*session.cookies`"""
+        for cookie in cookies:
+            dados = {
+                "name": cookie.name,
+                "value": cookie.value,
+                "path": cookie.path or "/",
+                "secure": cookie.secure,
+                "httpOnly": cookie.has_nonstandard_attr("HttpOnly"),
+            }
+
+            if cookie.domain_specified: dados["domain"] = cookie.domain
+            else: dados["url"] = f"https://{cookie.domain.lstrip('.')}"
+
+            if cookie.expires is not None: dados["expires"] = float(cookie.expires)
+            if cookie.has_nonstandard_attr("SameSite"): dados["sameSite"] = cookie.get_nonstandard_attr("SameSite")
+
+            self.driver.execute_cdp_cmd("Network.setCookie", dados)
+
+        return self
 
 class Edge (Navegador):
     """Navegador Edge
