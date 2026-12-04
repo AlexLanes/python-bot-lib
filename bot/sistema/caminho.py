@@ -338,9 +338,11 @@ class Caminho:
         def limpar () -> None:
             agora = Datetime.now()
             for filho in self:
-                delta = agora - filho.data_criacao
-                if delta.days < limite_dias: continue
-                filho.apagar_diretorio() if filho.diretorio() else filho.apagar_arquivo()
+                try:
+                    delta = agora - filho.data_criacao
+                    if delta.days < limite_dias: continue
+                    filho.apagar_diretorio() if filho.diretorio() else filho.apagar_arquivo()
+                except OSError: continue
 
         atexit.register(limpar)
         return self
