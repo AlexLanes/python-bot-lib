@@ -3,19 +3,26 @@
 ⚠️ <span style="color: red;"><strong>Python</strong> <code>&gt;=3.12</code></span> ⚠️
 
 > **Instalação via url do release no github:**  
-Via pip `pip install https://github.com/AlexLanes/python-bot-lib/releases/download/v8.0/bot-8.0-py3-none-any.whl`  
-Via uv `uv add https://github.com/AlexLanes/python-bot-lib/releases/download/v8.0/bot-8.0-py3-none-any.whl`
+Via pip `pip install https://github.com/AlexLanes/python-bot-lib/releases/download/v8.1/bot-8.1-py3-none-any.whl`  
+Via uv `uv add https://github.com/AlexLanes/python-bot-lib/releases/download/v8.1/bot-8.1-py3-none-any.whl`
 
 > **Para referenciar como dependência:**  
-Utilizar o link para o arquivo **whl** do release `bot @ https://github.com/AlexLanes/python-bot-lib/releases/download/v8.0/bot-8.0-py3-none-any.whl`  
-Utilizar o caminho para o arquivo **whl** baixado `bot @ file://.../bot-8.0-py3-none-any.whl`
+Utilizar o link para o arquivo **whl** do release `bot @ https://github.com/AlexLanes/python-bot-lib/releases/download/v8.1/bot-8.1-py3-none-any.whl`  
+Utilizar o caminho para o arquivo **whl** baixado `bot @ file://.../bot-8.1-py3-none-any.whl`
 
 > Os pacotes podem ser encontrados diretamentes no namespace **bot** após import da biblioteca **import bot** ou importado diretamente o pacote desejado **from bot import pacote**
 
 
 ## Changelog 🔧
 
+<details>
+<summary>v8.1</summary>
 
+- Pacote `argumentos`: Renomeado para variável `bot.args` e alterado forma de se acessar os argumentos igual ao `bot.config`
+- Pacote `configfile`: Adicionado módulo `load_dotenv` para carregar arquivos `.env`
+- Pacote `http`: Removido métodos do `Response` iguais ao original e `Url` incrementado
+
+</details>
 <details>
 <summary>v8.0</summary>
 
@@ -106,19 +113,17 @@ Pacote para obter argumentos de inicialização do Python
 #### Exemplo
 > `python main.py arg1 "arg 2" --nome Alex --idade 29`
 ```python
-#-- Argumentos Posicionais --#
-posicionais = bot.argumentos.posicionais()
-assert posicionais == ["arg1", "arg 2"]
+#-- Posicionais --#
+assert len(bot.args) == 2
+assert (bot.args[0] == "arg1") and (bot.args[1] == "arg 2")
+assert bot.args.posicionais() == ["arg1", "arg 2"]
 
-#-- Checando existência de Argumentos Nomeados --#
-assert bot.argumentos.nomeado_existe("nome")  == True
-assert bot.argumentos.nomeado_existe("idade") == True
-assert bot.argumentos.nomeado_existe("xpto")  == False
-
-#-- Obter valor de Argumentos Nomeados --#
-assert bot.argumentos.nomeado_ou("nome") == "Alex"
-assert bot.argumentos.nomeado_ou("idade", default=0) == 29
-assert bot.argumentos.nomeado_ou("xpto", default="") == ""
+#-- Nomeados --#
+assert bot.args.nomeados() == {'nome': 'Alex', 'idade': '29'}
+assert ("Nome" in bot.args) and ("xpto" not in bot.args)
+assert (bot.args.nome == "Alex") and (bot.args.idade == "29")
+assert bot.args.nomeado_ou("idade", 0) == 29
+assert bot.args.nomeado_ou("xpto", "default") == "default"
 ```
 
 ### `configfile`
@@ -157,6 +162,10 @@ print(login.usuario)
 print(login.obter_ou("usuario", default=""))
 a, b, c = login.obter("a", "b", "c")
 ```
+
+#### Utilizando `dotenv`  
+> Módulo responsável por ler e carregar os arquivos `.env` nas variáveis de ambiente. Carregamento automático  
+> `from bot.configfile import load_dotenv as _`
 
 ### `dataset`
 Pacote para ler e escrever dados estruturados como `xlsx` e `csv`  
