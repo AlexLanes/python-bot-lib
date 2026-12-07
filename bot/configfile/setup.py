@@ -96,38 +96,6 @@ class SecaoConfigFile:
         )
 
 class ConfigFile:
-    """Classe para inicialização de variáveis a partir de arquivo de configuração `.ini`
-    - Para concatenação de valores, utilizar a sintaxe `${opção}` `${seção:opção}`
-    - `#` ou `;` comenta a linha se tiver no começo
-    - Arquivos terminados em `.ini` devem estar presente em `DIRETORIO_EXECUCAO`
-
-    ### Exemplo
-    ```
-    [LOGIN]
-    usuario = rpa
-    senha = 123
-
-    [email]
-    usuario = ${LOGIN:usuario}@gmail.com
-    ativado = True
-    ```
-    ### Utilização
-    ```python
-    import bot
-
-    print("Secões", bot.config.secoes())
-    assert "minha_secao" in bot.config
-
-    secao = bot.config.minha_secao
-    print(secao)
-    print("Opções Seção", secao.opcoes())
-
-    if "usuario" in secao:
-        print(secao.usuario)
-    print(secao.obter_ou("usuario", default=""))
-    a, b, c = secao.obter("a", "b", "c")
-    ```
-    """
 
     __dados: DictNormalizado[SecaoConfigFile]
     """`{ secao: SecaoConfigFile }`"""
@@ -182,6 +150,7 @@ class ConfigFile:
 
 config = ConfigFile()
 """Classe para inicialização de variáveis a partir de arquivo de configuração `.ini`  
+- Abstração do `configparser`
 - Para concatenação de valores, utilizar a sintaxe `${opção}` `${seção:opção}`
 - `#` ou `;` comenta a linha se tiver no começo
 - Arquivos terminados em `.ini` devem estar presente em `DIRETORIO_EXECUCAO`

@@ -1,1 +1,1 @@
-"""Pacote de abstração do `configparser`"""
+"""Pacote para tratar variáveis de ambiente"""
