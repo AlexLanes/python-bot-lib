@@ -283,7 +283,7 @@ class ElementoWEB:
     def __getitem__ (self, _id: str | enum.Enum) -> ElementoWEB:
         """Encontrar o primeiro elemento na aba atual com base no `_id`
         - Exceção `ElementoNaoEncontrado` caso não seja encontrado
-        - Operador `@`"""
+        - Operador `["id"]`"""
         assert self.__driver(), "Navegador encerrado"
         _id = (_id if isinstance(_id, str) else str(_id.value)).strip()
         xpath = f'//*[@id="{_id}"]'
@@ -297,7 +297,7 @@ class ElementoWEB:
         - Estratégias suportadas:
             - `xpath` se começar com `"/", "(" ou "./"`
             - `css selector` caso contrário
-        - Alternativa `navegador @ "id"`
+        - Alternativa `navegador["id"]`
         - Alternativa `navegador // "xpath"`
         - Alternativa `navegador >> "css selector"`"""
         assert self.__driver(), "Navegador encerrado"
