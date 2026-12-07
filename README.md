@@ -324,8 +324,9 @@ ClienteHttp(
     ...
 )
 
-# Classe para parse de dados de um URL
-Url(url: str)
+# Classe manipulação e parse de um URL
+Url(...)
+Url.Parse(url: str)
 ```
 
 ### `imagem`
