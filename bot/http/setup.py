@@ -1,9 +1,8 @@
 # std
+import urllib.parse as urllib
 from email.message import Message
-from urllib.parse import urlparse, parse_qs, quote
 # interno
 from bot.sistema import Caminho
-from bot.estruturas import DictNormalizado
 from bot.http.cliente import (
     types,
     ClienteHttp,
@@ -14,34 +13,80 @@ from bot.http.cliente import (
 import httpx
 
 class Url:
-    """Classe para parse de dados de um URL
-    - Comparador bool: `bool(url) | if url: ...` True se não for vazio
-    - Comparador igualdade: `url1 == url2` True se os urls forem iguais"""
+    """Classe manipulação de um URL
+    - `Url.Parse("")` para realizar o parse de um url
+    - `str(Url())` para se obter a versão str do url
+    - Comparador de igualdade `url1 == url2`"""
 
     schema: str
+    user_password: tuple[str, str] | None
     host: str
     path: str
-    query: DictNormalizado[list[str]]
-    url: str
+    port: int | None
+    query: dict[str, str]
+    fragment: str | None
 
-    def __init__ (self, url: str) -> None:
-        self.url, parse = url, urlparse(url)
-        self.schema, self.host = parse.scheme, parse.hostname or ""
-        self.path, self.query = parse.path, DictNormalizado(parse_qs(parse.query))
+    def __init__ (self, host: str,
+                        path: str = "/",
+                        query: dict[str, str] | None = None,
+                        *,
+                        schema: str = "https",
+                        port: int | None = None,
+                        user_password: tuple[str, str] | None = None,
+                        fragment: str | None = None) -> None:
+        self.schema = schema
+        self.user_password = user_password
+        self.host = host
+        self.path = path
+        self.port = port
+        self.query = query or {}
+        self.fragment = fragment
+
+    @classmethod
+    def Parse (cls, url: str) -> "Url":
+        p = urllib.urlparse(url)
+        return cls(
+            schema = p.scheme,
+            user_password = (p.username, p.password) if p.username and p.password else None,
+            host = p.hostname or "",
+            port = p.port,
+            path = p.path,
+            query = {
+                chave: ", ".join(valores)
+                for chave, valores in urllib.parse_qs(p.query).items()
+            },
+            fragment = p.fragment or None
+        )
+
+    def __str__ (self) -> str:
+        user_password = ""
+        if self.user_password is not None:
+            user, password = self.user_password
+            user_password = f"{user}:{password}@"
+
+        netloc = f"{user_password}{self.host}"
+        if self.port is not None:
+            netloc += f":{self.port}"
+
+        return urllib.urlunparse((
+            self.schema,
+            netloc,
+            self.path,
+            "",
+            urllib.urlencode(self.query),
+            self.fragment or ""
+        ))
 
     def __repr__ (self) -> str:
-        return f"<Url '{self.url}'>"
-
-    def __bool__ (self) -> bool:
-        return bool(self.url)
+        return f"<Url '{self}'>"
 
     def __eq__ (self, other) -> bool:
-        return False if not isinstance(other, Url) else self.url == other.url
+        return str(self) == str(other)
 
     @staticmethod
-    def encode (path: str) -> str:
-        """Codificar o `path` para a versão url encoded"""
-        return quote(path)
+    def encode (part: str) -> str:
+        """Codificar `part` para a versão url encoded"""
+        return urllib.quote(part)
 
 def request (metodo: METODOS_HTTP,
              url: str,

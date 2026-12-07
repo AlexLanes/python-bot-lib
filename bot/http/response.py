@@ -1,8 +1,7 @@
 # std
 import typing
 # interno
-from bot.estruturas import DictNormalizado
-from bot.formatos import ElementoXML, validar, Unmarshaller
+from bot.formatos import validar, ElementoXML, Unmarshaller
 # externo
 import httpx
 
@@ -13,28 +12,17 @@ class ResponseHttp (httpx.Response):
     def New (cls, response: httpx.Response) -> typing.Self:
         obj = super().__new__(cls)
         obj.__dict__ = response.__dict__
-
-        try: setattr(obj, "_headers", response.headers)
-        except Exception: pass
-
         return obj
 
     @property
-    def headers_dict (self) -> dict[str, str]:
-        """Headers com chaves normalizadas
-        - `Chaves` dos headers em `lower` e feito `strip()`
+    def headers (self) -> dict[str, str]:
+        """Headers com chaves tratadas `str.lower().strip()`
         - `Valores` dos headers transformados em `str`
         - Caso existam múltiplos headers de mesmo nome, os valores serão concatenados por `,`"""
         return {
-            str(key).lower().strip(): str(value)
-            for key, value in dict(getattr(self, "_headers", {})).items()
+            key.lower().strip(): value
+            for key, value in super().headers.items()
         }
-
-    @property
-    def headers (self) -> DictNormalizado[str]:
-        """Headers com chaves normalizadas
-        - Caso existam múltiplos headers de mesmo nome, os valores serão concatenados por `,`"""
-        return DictNormalizado(self.headers_dict)
 
     def esperar_sucesso (self, mensagem: str | None = None) -> typing.Self:
         """Fazer o `assert` se o `response.status_code` de retorno é `2xx`
@@ -80,19 +68,21 @@ class ResponseHttp (httpx.Response):
         raise erro
 
     @property
-    def conteudo (self) -> bytes:
+    @typing.override
+    def content (self) -> bytes:
         """Ler todo o conteúdo do corpo como `bytes`"""
-        return self.content
+        return super().content
 
     @property
-    def texto (self) -> str:
+    @typing.override
+    def text (self) -> str:
         """Ler todo o conteúdo do corpo e decodificar para `str`"""
         return self.text
 
     def xml (self) -> ElementoXML:
         """Realizar o parse do conteúdo de resposta como um `ElementoXML`
         - `ValueError` caso ocorra erro de parse"""
-        try: return ElementoXML.Parse(self.texto)
+        try: return ElementoXML.Parse(self.text)
         except Exception as erro:
             raise ValueError("Erro ao realizar o parse para XML da Resposta HTTP") from erro
 
