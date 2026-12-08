@@ -126,6 +126,10 @@ class Caminho:
     def __hash__ (self) -> int:
         return hash(self.string)
 
+    def __fspath__ (self) -> str:
+        """Interface `os.PathLike`"""
+        return str(self.path)
+
     @property
     def string (self) -> str:
         """Obter o caminho como string
