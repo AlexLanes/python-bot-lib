@@ -7,6 +7,10 @@ from bot.estruturas.string import String
 # externo
 import win32api, win32con
 
+class ContemCoordenada (typing.Protocol):
+    @property
+    def coordenada (self) -> Coordenada: ...
+
 class Coordenada:
     """Coordenada de uma região retangular na tela baseado nos pixels
     - `x` Posição horizontal do canto superior esquerdo
@@ -41,7 +45,7 @@ class Coordenada:
         return Coordenada(x, y, largura, altura)
 
     def __repr__ (self) -> str:
-        return f"<Coordenada(x={self.x}, y={self.y}, largura={self.largura}, altura={self.altura})>"
+        return f"Coordenada(x={self.x}, y={self.y}, largura={self.largura}, altura={self.altura})"
 
     def __eq__ (self, value: object) -> bool:
         return self.__dict__ == value.__dict__  if isinstance(value, Coordenada) else False
@@ -76,13 +80,14 @@ class Coordenada:
     def __hash__ (self) -> int:
         return hash(tuple(self))
 
-    def __iadd__ (self, value: object) -> Coordenada:
-        """Adicionar o `X, Y` da coordenada de `value`
-        - Útil para transformar regiões de imagens para a tela"""
-        if not isinstance(value, Coordenada):
-            return NotImplemented
-        self.x += value.x
-        self.y += value.y
+    def incrementar (self, *, x: int | None = None,
+                              y: int | None = None,
+                              largura: int | None = None,
+                              altura: int | None = None) -> typing.Self:
+        self.x += x or 0
+        self.y += y or 0
+        self.largura += largura or 0
+        self.altura += altura or 0
         return self
 
     def transformar (self, xOffset=0.5, yOffset=0.5) -> tuple[int, int]:
@@ -122,6 +127,31 @@ class Coordenada:
         """Retorna um ponto aleatório dentro da região"""
         return (random.randint(self.x, self.x + self.largura - 1),
                 random.randint(self.y, self.y + self.altura - 1))
+
+    @staticmethod
+    def agrupar_linhas[T: "Coordenada | ContemCoordenada"] (itens: typing.Iterable[T], margem_y: int = 5) -> list[list[T]]:
+        """Agrupar os `itens` pelas coordenadas da linha e ordenados pelo X
+        - `itens` pode ser uma coleção de `Coordenada` ou classes que possuam `.coordenada`
+        - `margem_y` para agrupar linhas com a margem de erro `Y`"""
+        def coord (item: T) -> Coordenada:
+            return item if isinstance(item, Coordenada) else item.coordenada
+
+        linhas = list[list[T]]()
+        itens = sorted(itens, key=lambda item: coord(item).y)
+
+        # Agregar linhas pelo Y
+        for item in itens:
+            # Nova linha
+            if not linhas or coord(linhas[-1][0]).y + margem_y <= coord(item).y:
+                linhas.append([item])
+            # Mesma linha
+            else: linhas[-1].append(item)
+
+        # Ordenar linhas pelo X
+        for linha in linhas:
+            linha.sort(key=lambda item: coord(item).x)
+
+        return linhas
 
 class DictNormalizado[T] (collections.UserDict[str, T]):
     """Dicionário que armazena e acessa chaves sempre na forma `String(chave).normalizar()`
