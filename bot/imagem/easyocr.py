@@ -10,7 +10,7 @@ except ImportError: pass
 
 warnings.filterwarnings("ignore", message="'pin_memory'")
 
-class LeitorOCR:
+class EasyOCR:
     """Classe de abstração do pacote `EasyOCR` para ler/detectar textos em imagens
     #### [Documentação EasyOCR](https://www.jaided.ai/easyocr/documentation)
     - `linguagem` linguagens aceitas pelo `EasyOCR`. Default `en` que é mais preciso
@@ -20,7 +20,7 @@ class LeitorOCR:
     ### Inicialização
     ```
     # Default utilizado a linguagem `en`, que é o mais otimizado, e sem `gpu`
-    leitor = LeitorOCR()
+    leitor = EasyOCR()
     # O EasyOCR é custoso na inicialização
     # Utilizar sistema de cache ou constante para evitar ficar inicializando múltiplas vezes
     ```
@@ -86,8 +86,8 @@ class LeitorOCR:
             from easyocr import Reader # type: ignore
             import numpy # type: ignore
         except ImportError: raise ImportError(
-            "Dependência opcional 'bot[ocr]' necessária. "
-            "Instale como 'bot[ocr]' para utilizar 'bot.imagem.LeitorOCR'"
+            "Dependência opcional 'bot[easyocr]' necessária. "
+            "Instale como 'bot[easyocr]' para utilizar 'bot.imagem.EasyOCR'"
         )
 
         self.reader = Reader(
@@ -111,7 +111,7 @@ class LeitorOCR:
         ]
 
     def ler_tela (self, regiao: Coordenada | None = None) -> list[tuple[str, Coordenada, float]]:
-        """Extrair dados de `(texto, coordenada, confiança)` da da tela
+        """Extrair dados de `(texto, coordenada, confiança)` da tela
         - `regiao` para limitar a área de extração"""
         imagem = capturar_tela(regiao, True)
         extracoes = self.ler_imagem(imagem)
@@ -119,7 +119,7 @@ class LeitorOCR:
         # corrigir offset com a regiao informada
         for _, coordenada, _ in extracoes:
             if not regiao: break
-            coordenada += regiao
+            coordenada.incrementar(x=regiao.x, y=regiao.y)
 
         return extracoes
 
@@ -255,30 +255,15 @@ class LeitorOCR:
         # corrigir offset com a regiao informada
         for coordenada in coordenadas:
             if not regiao: break
-            coordenada += regiao
+            coordenada.incrementar(x=regiao.x, y=regiao.y)
     
         return coordenadas
 
     def detectar_linhas (self, imagem: Imagem, margem_y: int = 5) -> list[list[Coordenada]]:
         """Detectar coordenadas de texto na `imagem` e agrupar pela linha
         - `margem_y` para agrupar linhas com a margem de erro `Y`"""
-        linhas = list[list[Coordenada]]()
         coordenadas = self.detectar_imagem(imagem)
-        coordenadas.sort(key=lambda c: c.y)
-
-        # Agregar linhas pelo Y
-        for coordenada in coordenadas:
-            # Nova linha
-            if not linhas or linhas[-1][0].y + margem_y <= coordenada.y:
-                linhas.append([coordenada])
-            # Mesma linha
-            else: linhas[-1].append(coordenada)
-
-        # Ordenar linhas pelo X
-        for linha in linhas:
-            linha.sort(key=lambda c: c.x)
-
-        return linhas
+        return Coordenada.agrupar_linhas(coordenadas, margem_y)
 
     @staticmethod
     def encontrar_textos (textos: typing.Iterable[str],
@@ -359,4 +344,4 @@ class LeitorOCR:
 
         return coordenadas
 
-__all__ = ["LeitorOCR"]
+__all__ = ["EasyOCR"]
