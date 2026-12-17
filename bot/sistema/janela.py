@@ -4,7 +4,7 @@ import time, typing, functools, contextlib
 # interno
 import bot
 from bot import tipagem
-from bot.estruturas import String
+from bot.estruturas import String, Coordenada
 from bot.mouse.win_api import BOTOES_MOUSE
 from bot.teclado.win_api import BOTOES_TECLADO
 # externo
@@ -656,9 +656,9 @@ class ElementoW32:
         return win32gui.GetClassName(self.hwnd) or ""
 
     @property
-    def coordenada (self) -> bot.estruturas.Coordenada:
+    def coordenada (self) -> Coordenada:
         box = win32gui.GetWindowRect(self.hwnd)
-        return bot.estruturas.Coordenada.FromBox(box)
+        return Coordenada.FromBox(box)
 
     @property
     def visivel (self) -> bool:
@@ -1148,7 +1148,7 @@ class PatternsUIA:
         - `None` caso o `uiaelement` não esteja de acordo com a `interface`"""
         try: return self.e.uiaelement\
                         .GetCurrentPattern(pattern_id)\
-                        .QueryInterface(interface)
+                        .QueryInterface(interface) # type: ignore
         except Exception: return None
 
     def print (self) -> None:
@@ -1219,9 +1219,9 @@ class ElementoUIA (ElementoW32):
         return self.uiaelement.CurrentClassName or ""
 
     @property
-    def coordenada (self) -> bot.estruturas.Coordenada:
+    def coordenada (self) -> Coordenada:
         rect = self.uiaelement.CurrentBoundingRectangle
-        return bot.estruturas.Coordenada(
+        return Coordenada(
             x = rect.left,
             y = rect.top,
             largura = rect.right - rect.left,
@@ -1627,7 +1627,7 @@ class JanelaW32:
     def class_name (self) -> str:
         return win32gui.GetClassName(self.hwnd) or ""
     @property
-    def coordenada (self) -> bot.estruturas.Coordenada:
+    def coordenada (self) -> Coordenada:
         """Região na tela da janela"""
         return self.elemento.coordenada
     @property
@@ -1956,21 +1956,7 @@ class JanelaW32:
         """Ordenar os `elementos` pela posição Y e X
         - Agrupa o Y com a `margem` de pixels
         - Alteração `In-place`, retornado a mesma lista de `elementos`"""
-        y_atual: int | None = None
-        grupo_linhas: list[list[T]] = []
-
-        def nova_linha (y: int) -> bool:
-            return y_atual == None or y > y_atual + margem
-
-        # agrupar por linhas
-        for elemento in sorted(elementos, key=lambda e: e.coordenada.y):
-            y = elemento.coordenada.y
-            if nova_linha(y): y_atual = y; grupo_linhas.append([elemento])
-            else: grupo_linhas[-1].append(elemento)
-
-        # ordenar os grupos pelo x
-        for grupo in grupo_linhas:
-            grupo.sort(key = lambda e: e.coordenada.x)
+        grupo_linhas = Coordenada.agrupar_linhas(elementos, margem)
 
         # alterar in-place
         elementos.clear()
