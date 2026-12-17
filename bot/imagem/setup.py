@@ -150,6 +150,12 @@ class Imagem:
         )
 
     @property
+    def dimensao (self) -> tuple[int, int]:
+        """Retorna a `(largura, altura)`"""
+        altura, largura, *_ = self.pixels.shape
+        return (largura, altura)
+
+    @property
     def png (self) -> bytes:
         """Codificar a imagem para `png`"""
         return cv2.imencode(".png", self.pixels)[1].tobytes()
@@ -161,6 +167,13 @@ class Imagem:
             "data:image/png;base64",
             base64.b64encode(self.png).decode("utf-8")
         ))
+
+    @property
+    def rgb (self) -> np.ndarray:
+        """Obter os pixels no formato RGB"""
+        if self.pixels.ndim == 2:
+            return cv2.cvtColor(self.pixels, cv2.COLOR_GRAY2RGB)
+        return cv2.cvtColor(self.pixels, cv2.COLOR_BGR2RGB)
 
     def copiar (self) -> Imagem:
         """Criar uma cópia da imagem"""
