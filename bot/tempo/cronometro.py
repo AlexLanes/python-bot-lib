@@ -1,5 +1,5 @@
 # std
-import time, typing
+import time, typing, contextlib
 # interno
 import bot
 
@@ -8,6 +8,7 @@ class Cronometro:
     - `precisao` ou `cronometro.com_precisao()` para setar a precisão decimal ao se obter o tempo decorrido
     - Utilizar `cronometro()` ou `cronometro.decorrido` para se obter o tempo decorrido em `segundos`
     - Utilizar `cronometro.resetar()` para reiniciar o tempo
+    - Utilizar `with Cronometro.Medir(): ...` para medir um bloco
     - Comparadores aceitos `< <= > >=` na variável do `cronometro`"""
 
     epoch:          float
@@ -17,6 +18,14 @@ class Cronometro:
     def __init__ (self, precisao: int = 3) -> None:
         self.precisao = precisao
         self.epoch = self.epoch_parcial = round(time.perf_counter(), precisao)
+
+    @classmethod
+    @contextlib.contextmanager
+    def Medir (cls, prefixo: str = "Tempo Decorrido") -> typing.Generator[None, None, None]:
+        """Medir tempo de execução de um bloco com o `with` e realizar o `print()`"""
+        cronometro = cls()
+        yield
+        print(prefixo, cronometro.decorrido_formatado)
 
     def __repr__ (self) -> str:
         return f"<Cronometro decorrido='{self()}'>"
