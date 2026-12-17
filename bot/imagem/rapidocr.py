@@ -193,13 +193,15 @@ class RapidOCR:
 
     def ler_tabela (self, referencia: Imagem | Coordenada,
                           nomes_colunas: typing.Sequence[str] | None = None,
-                          margem_y_linhas: int = 5,
                           *,
+                          modo: typing.Literal["headers-left-align", "ponto-central"] = "headers-left-align",
+                          margem_y_linhas: int = 5,
                           text_score: float = 0.4,
                           box_thresh: float | None = None,
                           unclip_ratio: float | None = None) -> list[dict[str, Item]]:
         """Extrair as colunas e linhas da `referencia (Imagem ou Coordenada da Tela)` sendo uma tabela
-        ### Limitação: Funciona apenas para tabelas com os nomes das colunas `left-align`
+        - `modo="headers-left-align"`: tabelas com os nomes das colunas `left-align`
+        - `modo="ponto-central"`: utiliza o ponto médio entre os centros dos headers para delimitar as colunas
         - `nomes_colunas` limitar, renomear e buscar pelas colunas desejadas
         - `margem_y_linhas` para agrupar linhas com a margem de erro `Y`
         - Retornado as linhas com as colunas que possuem texto `[{ nome_coluna1: Item, nome_coluna2: Item }, ...]`"""
@@ -229,24 +231,48 @@ class RapidOCR:
         if len(headers) < len(nomes):
             raise ValueError(f"Falha ao ler tabela da imagem, alguma coluna não encontrada: {nomes_colunas} -> {list(headers.keys())}")
 
-        # Obter regiões dos headers completas para ir até antes do começo do próximo header
-        # Funciona apenas caso os headers sejam `left-align`
-        regioes_headers = [item.coordenada for item in linha_colunas]
-        for i, coordenada in enumerate(regioes_headers):
-            acrescimo_largura = regioes_headers[i + 1].x if i < len(regioes_headers) - 1 else largura_imagem
-            coordenada.largura += acrescimo_largura - coordenada.x - coordenada.largura - 2
+        match modo:
+            case "headers-left-align":
+                # Obter regiões dos headers completas para ir até antes do começo do próximo header
+                regiao_headers = [item.coordenada for item in linha_colunas]
+                for i, coordenada in enumerate(regiao_headers):
+                    acrescimo_largura = regiao_headers[i + 1].x if i < len(regiao_headers) - 1 else largura_imagem
+                    coordenada.largura += acrescimo_largura - coordenada.x - coordenada.largura - 2
+                # Obter os textos dos headers de cada linha
+                for itens in linhas:
+                    linha = {
+                        nome: item
+                        for nome, header in headers.items()
+                        if (item := LerCollection([
+                            i for i in itens
+                            if header.x <= i.coordenada.centro()[0] <= (header.x + header.largura)
+                        ]).combinar())
+                    }
+                    if linha: tabela.append(linha)
 
-        # Obter os textos dos headers de cada linha
-        for itens in linhas:
-            linha = {
-                nome: item
-                for nome, header in headers.items()
-                if (item := LerCollection([
-                    i for i in itens
-                    if header.x <= i.coordenada.centro()[0] <= (header.x + header.largura)
-                ]).combinar())
-            }
-            if linha: tabela.append(linha)
+            case "ponto-central":
+                # Calcular os limites dos headers pelo centro
+                centro_headers = sorted((header.x + header.largura / 2, nome)
+                                        for nome, header in headers.items())
+                limites = [0]
+                for (x1, _), (x2, _) in zip(centro_headers, centro_headers[1:]):
+                    limites.append(round((x1 + x2) / 2))
+                limites.append(largura_imagem)
+                # Obter os textos dos headers de cada linha
+                for itens in linhas:
+                    linha = {}
+                    for i, (_, nome) in enumerate(centro_headers):
+                        inicio, fim = limites[i], limites[i + 1]
+                        item = LerCollection([
+                            item for item in itens
+                            if inicio <= item.coordenada.centro()[0] < fim
+                        ]).combinar()
+                        if item: linha[nome] = item
+                    if linha: tabela.append(linha)
+
+            case _:
+                raise ValueError(f"Modo para calcular a leitura de tabela inesperado '{modo}'")
+
         return tabela
 
     def detectar_imagem (self, imagem: Imagem, *,
