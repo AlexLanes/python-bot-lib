@@ -31,16 +31,57 @@ except ImportError: raise ImportError(
 )
 
 P = typing.ParamSpec("P")
-ARGUMENTOS_DEFAULT = [
-    "--ignore-certificate-errors", "--remote-allow-origins=*", "--no-first-run",
-    "--no-service-autorun", "--no-default-browser-check", "--homepage=about:blank",
-    "--kiosk-printing", "--password-store=basic", "--disable-popup-blocking", "--no-pings",
-    "--disable-notifications", "--disable-infobars", "--disable-component-update",
-    "--disable-breakpad", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
-    "--disable-background-networking", "--disable-blink-features=AutomationControlled",
-    "--disable-features=IsolateOrigins,site-per-process", "--disable-dev-shm-usage",
-    "--disable-session-crashed-bubble", "--disable-search-engine-choice-screen"
-]
+
+def remover_navigator_webdriver (driver: ChromiumDriver) -> None:
+    """Executar comando CDP para remover o `navigator.webdriver`, que indica automação"""
+    driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
+        "source": """
+            Object.defineProperty(navigator, "webdriver", {
+                get: () => false
+            })
+        """
+    })
+
+def adicionar_defaults_options (options: ChromiumOptions, download: Caminho) -> None:
+    """Adicionar argumentos defaults no `options`"""
+    for argumento in ["--ignore-certificate-errors", "--remote-allow-origins=*", "--no-first-run",
+                      "--no-service-autorun", "--no-default-browser-check", "--homepage=about:blank",
+                      "--kiosk-printing", "--password-store=basic", "--disable-popup-blocking", "--no-pings",
+                      "--disable-notifications", "--disable-infobars", "--disable-component-update",
+                      "--disable-breakpad", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
+                      "--disable-background-networking", "--disable-blink-features=AutomationControlled",
+                      "--disable-features=IsolateOrigins,site-per-process", "--disable-dev-shm-usage",
+                      "--disable-session-crashed-bubble", "--disable-search-engine-choice-screen"]:
+        options.add_argument(argumento)
+
+    options.add_experimental_option("useAutomationExtension", False)
+    options.add_experimental_option("excludeSwitches", ["enable-logging", "enable-automation"])
+    options.add_experimental_option("prefs", {
+        "credentials_enable_service": False,
+        "profile.password_manager_enabled": False,
+        "profile.default_content_settings.popups": 2,
+
+        # Download
+        "download.directory_upgrade": True,
+        "download.prompt_for_download": False,
+        "download.default_directory": download.string,
+        "safebrowsing.enabled": True,
+        "safebrowsing.disable_download_protection": False,
+
+        # Print PDF
+        "savefile.default_directory": download.string,
+        "printing.print_preview_sticky_settings.appState": bot.formatos.stringify(
+            {
+                "version": 2,
+                "selectedDestinationId": "Save as PDF",
+                "recentDestinations": [{
+                    "id": "Save as PDF",
+                    "origin": "local",
+                    "account": ""
+                }]
+            }
+        )
+    })
 
 def retry_staleness[R] (func: typing.Callable[P, R]) -> typing.Callable[P, R]: # type: ignore
     @functools.wraps(func)
@@ -402,7 +443,8 @@ class ElementoWEB:
             raise TimeoutError(f"A espera pelo update do elemento não aconteceu após {timeout} segundos")
 
 class Navegador:
-    """Classe base, herdada pelas implementações `Edge` `Chrome` `Explorer`, com métodos para manipulações e consultas
+    """Classe com métodos para manipulações e consultas via Navegador Web utilizando o `selenium`
+    - Aberto com `Navegador.Edge | Navegador.Chrome`
     - `Navegador.FromDriver(driver, ...)` para criar o `Navegador` de um `ChromiumDriver` já inicializado
     - `Navegador.FromChromiumBinary("caminho", ...)` para criar o `Navegador` a partir do `caminho` executável de um `Chromium`"""
 
@@ -413,53 +455,53 @@ class Navegador:
     diretorio_download: Caminho
     """Caminho da pasta de download"""
 
-    @staticmethod
-    def remover_navigator_webdriver (driver: ChromiumDriver) -> None:
-        """Executar comando CDP para remover o `navigator.webdriver`, que indica automação
-        - `@staticmethod`"""
-        driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
-            "source": """
-                Object.defineProperty(navigator, "webdriver", {
-                    get: () => false
-                })
-            """
-        })
+    @classmethod
+    def Chrome (cls, timeout = 30.0,
+                     download: str | Caminho = "./downloads",
+                     options_callback: typing.Callable[[wd.ChromeOptions], None] | None = None) -> typing.Self:
+        """Navegador `Chrome`
+        - `timeout` utilizado na espera por elementos
+        - `download` diretório para download de arquivos
+        - `options_callback` informar um callback para modificar as options do webdriver"""
+        navegador = cls()
+        navegador.timeout_inicial = timeout
+        navegador.diretorio_download = Caminho(download) if isinstance(download, str) else download
 
-    @staticmethod
-    def adicionar_defaults_options (options: ChromiumOptions, download: Caminho) -> None:
-        """Adicionar argumentos defaults no `options`
-        - `@staticmethod`"""
-        for argumento in ARGUMENTOS_DEFAULT:
-            options.add_argument(argumento)
+        options = wd.ChromeOptions()
+        adicionar_defaults_options(options, navegador.diretorio_download)
+        if options_callback: options_callback(options)
 
-        options.add_experimental_option("useAutomationExtension", False)
-        options.add_experimental_option("excludeSwitches", ["enable-logging", "enable-automation"])
-        options.add_experimental_option("prefs", {
-            "credentials_enable_service": False,
-            "profile.password_manager_enabled": False,
-            "profile.default_content_settings.popups": 2,
+        navegador.driver = wd.Chrome(options)
+        navegador.driver.maximize_window()
+        navegador.driver.implicitly_wait(timeout)
+        remover_navigator_webdriver(navegador.driver)
 
-            # Download
-            "download.directory_upgrade": True,
-            "download.prompt_for_download": False,
-            "download.default_directory": download.string,
-            "safebrowsing.enabled": True,
-            "safebrowsing.disable_download_protection": False,
+        bot.logger.informar("Navegador Chrome iniciado")
+        return navegador
 
-            # Print PDF
-            "savefile.default_directory": download.string,
-            "printing.print_preview_sticky_settings.appState": bot.formatos.stringify(
-                {
-                    "version": 2,
-                    "selectedDestinationId": "Save as PDF",
-                    "recentDestinations": [{
-                        "id": "Save as PDF",
-                        "origin": "local",
-                        "account": ""
-                    }]
-                }
-            )
-        })
+    @classmethod
+    def Edge (cls, timeout = 30.0,
+                   download: str | Caminho = "./downloads",
+                   options_callback: typing.Callable[[wd.EdgeOptions], None] | None = None) -> typing.Self:
+        """Navegador Edge, o mais provável de estar disponível para utilização
+        - `timeout` utilizado na espera por elementos
+        - `download` diretório para download de arquivos
+        - `options_callback` informar um callback para modificar as options do webdriver"""
+        navegador = cls()
+        navegador.timeout_inicial = timeout
+        navegador.diretorio_download = Caminho(download) if isinstance(download, str) else download
+
+        options = wd.EdgeOptions()
+        adicionar_defaults_options(options, navegador.diretorio_download)
+        if options_callback: options_callback(options)
+
+        navegador.driver = wd.Edge(options)
+        navegador.driver.maximize_window()
+        navegador.driver.implicitly_wait(timeout)
+        remover_navigator_webdriver(navegador.driver)
+
+        bot.logger.informar("Navegador Edge iniciado")
+        return navegador
 
     @classmethod
     def FromDriver (cls, driver: ChromiumDriver, *,
@@ -483,18 +525,39 @@ class Navegador:
         - `options_callback` informar um callback para modificar as options do webdriver"""
         options = wd.ChromeOptions()
         options.binary_location = caminho
-        cls.adicionar_defaults_options(options, download := Caminho(str(download)))
+        adicionar_defaults_options(options, download := Caminho(str(download)))
         if options_callback: options_callback(options)
 
         navegador = cls.FromDriver(wd.Chrome(options), timeout=timeout, download=download)
         navegador.driver.implicitly_wait(timeout)
         navegador.driver.maximize_window()
-        navegador.remover_navigator_webdriver(navegador.driver)
+        remover_navigator_webdriver(navegador.driver)
 
         return navegador
 
+    @classmethod
+    def Explorer (cls, timeout=30.0) -> typing.Self:
+        r"""Navegador Edge no modo Internet Explorer
+        - `timeout` utilizado na espera por elementos
+        - Selenium avisa sobre a necesidade do driver no %PATH%, mas consegui utilizar sem o driver
+        - Necessário desativar o Protected Mode em `Internet Options -> Security` para todas as zonas
+        - Caso não apareça a opção, alterar pelo registro do windows `Software\Microsoft\Windows\CurrentVersion\Internet Settings\Zones` em todas as zonas(0..4) setando o `REG_DWORD` nome `2500` valor `3`
+        - https://www.lifewire.com/how-to-disable-protected-mode-in-internet-explorer-2624507"""
+        navegador = cls()
+        options = wd.IeOptions()
+        options.attach_to_edge_chrome = True
+        options.add_argument("--ignore-certificate-errors")
+
+        navegador.driver = wd.Ie(options) # type: ignore
+        navegador.driver.maximize_window()
+        navegador.timeout_inicial = timeout
+        navegador.driver.implicitly_wait(timeout)
+
+        bot.logger.informar("Navegador Edge, modo Internet Explorer, iniciado")
+        return navegador
+
     def __repr__ (self) -> str:
-        return f"<{self.__class__.__name__} aba focada '{self.titulo}'>"
+        return f"<Navegador aba focada '{self.titulo}'>"
 
     def __enter__ (self) -> typing.Self:
         return self
@@ -844,83 +907,8 @@ class Navegador:
 
         return self
 
-class Edge (Navegador):
-    """Navegador Edge
-    - `timeout` utilizado na espera por elementos
-    - `download` diretório para download de arquivos
-    - `options_callback` informar um callback para modificar as options do webdriver
-    - O Edge é o mais provável de estar disponível para utilização"""
-
-    def __init__ (self, timeout = 30.0,
-                        download: str | Caminho = "./downloads",
-                        options_callback: typing.Callable[[wd.EdgeOptions], None] | None = None) -> None:
-        self.timeout_inicial = timeout
-        self.diretorio_download = Caminho(download) if isinstance(download, str) else download
-
-        options = wd.EdgeOptions()
-        Navegador.adicionar_defaults_options(options, self.diretorio_download)
-        if options_callback: options_callback(options)
-
-        self.driver = wd.Edge(options)
-        self.driver.maximize_window()
-        self.driver.implicitly_wait(timeout)
-        self.remover_navigator_webdriver(self.driver)
-
-        bot.logger.informar("Navegador Edge iniciado")
-
-class Chrome (Navegador):
-    """Navegador Chrome
-    - `timeout` utilizado na espera por elementos
-    - `download` diretório para download de arquivos
-    - `options_callback` informar um callback para modificar as options do webdriver"""
-
-    def __init__ (self, timeout = 30.0,
-                        download: str | Caminho = "./downloads",
-                        options_callback: typing.Callable[[wd.ChromeOptions], None] | None = None) -> None:
-        self.timeout_inicial = timeout
-        self.diretorio_download = Caminho(download) if isinstance(download, str) else download
-
-        options = wd.ChromeOptions()
-        Navegador.adicionar_defaults_options(options, self.diretorio_download)
-        if options_callback: options_callback(options)
-
-        self.driver = wd.Chrome(options)
-        self.driver.maximize_window()
-        self.driver.implicitly_wait(timeout)
-        self.remover_navigator_webdriver(self.driver)
-
-        bot.logger.informar("Navegador Chrome iniciado")
-
-class Explorer (Navegador):
-    r"""Navegador Edge no modo Internet Explorer
-    - `timeout` utilizado na espera por elementos
-    - Selenium avisa sobre a necesidade do driver no %PATH%, mas consegui utilizar sem o driver
-    - Necessário desativar o Protected Mode em `Internet Options -> Security` para todas as zonas
-    - Caso não apareça a opção, alterar pelo registro do windows `Software\Microsoft\Windows\CurrentVersion\Internet Settings\Zones` em todas as zonas(0..4) setando o `REG_DWORD` nome `2500` valor `3`
-    - https://www.lifewire.com/how-to-disable-protected-mode-in-internet-explorer-2624507"""
-
-    def __init__ (self, timeout=30.0) -> None:
-        options = wd.IeOptions()
-        options.attach_to_edge_chrome = True
-        options.add_argument("--ignore-certificate-errors")
-
-        self.driver = wd.Ie(options) # type: ignore
-        self.driver.maximize_window()
-        self.timeout_inicial = timeout
-        self.driver.implicitly_wait(timeout)
-
-        bot.logger.informar("Navegador Edge, modo Internet Explorer, iniciado")
-
-    @property
-    def diretorio_download (self) -> Caminho: # type: ignore
-        raise NotImplementedError
-
 __all__ = [
     "Navegador",
-    "Edge",
-    "Chrome",
-    "Explorer",
-
     "Teclas",
     "ErroNavegador",
     "ElementoNaoEncontrado"

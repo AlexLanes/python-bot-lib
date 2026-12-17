@@ -4,16 +4,11 @@
 <br>
 
 ## Navegador
-Classe base, herdada pelas implementações `Edge` `Chrome` `Explorer`, com métodos para manipulações e consultas.  
-Navegadores são abertos em sua inicialização e fechados quando a sua referencia sair do escopo ou caso seja feito `del navegador`.  
-Possível de se utilizar com o `with` para encerrar automaticamente
-
-## Implementações
-`Edge()`  
-`Chrome()`  
-`Explorer()`  
-`Navegador.FromDriver(driver, ...)` para criar o `Navegador` de um `ChromiumDriver` já inicializado  
-`Navegador.FromChromiumBinary("caminho", ...)` para criar o `Navegador` a partir do `caminho` executável para um `Chromium`  
+`Navegador.Edge()`  
+`Navegador.Chrome()`  
+`Navegador.Explorer()`  
+`Navegador.FromDriver(driver, ...)`  
+`Navegador.FromChromiumBinary("caminho", ...)`
 
 ## Util
 - `Teclas` chars especiais para se enviar nos métodos `ElementoWEB.digitar()` ou `WebElement.send_keys()`
