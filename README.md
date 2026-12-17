@@ -3,18 +3,29 @@
 ⚠️ <span style="color: red;"><strong>Python</strong> <code>&gt;=3.12</code></span> ⚠️
 
 > **Instalação via url do release no github:**  
-Via pip `pip install https://github.com/AlexLanes/python-bot-lib/releases/download/v8.1/bot-8.1-py3-none-any.whl`  
-Via uv `uv add https://github.com/AlexLanes/python-bot-lib/releases/download/v8.1/bot-8.1-py3-none-any.whl`
+Via pip `pip install https://github.com/AlexLanes/python-bot-lib/releases/download/v8.2/bot-8.2-py3-none-any.whl`  
+Via uv `uv add https://github.com/AlexLanes/python-bot-lib/releases/download/v8.2/bot-8.2-py3-none-any.whl`
 
 > **Para referenciar como dependência:**  
-Utilizar o link para o arquivo **whl** do release `bot @ https://github.com/AlexLanes/python-bot-lib/releases/download/v8.1/bot-8.1-py3-none-any.whl`  
-Utilizar o caminho para o arquivo **whl** baixado `bot @ file://.../bot-8.1-py3-none-any.whl`
+Utilizar o link para o arquivo **whl** do release `bot @ https://github.com/AlexLanes/python-bot-lib/releases/download/v8.2/bot-8.2-py3-none-any.whl`  
+Utilizar o caminho para o arquivo **whl** baixado `bot @ file://.../bot-8.2-py3-none-any.whl`
 
 > Os pacotes podem ser encontrados diretamentes no namespace **bot** após import da biblioteca **import bot** ou importado diretamente o pacote desejado **from bot import pacote**
 
 
 ## Changelog 🔧
 
+<details>
+<summary>v8.2</summary>
+
+- `Coordenada` adicionado novos métodos
+- Pacote `navegador` refatorado implementações dos navegadors e adicionado como `@classmethod` e `Navegador`
+- Pacote `imagem` renomeado dependencia `ocr` para `easyocr`
+- Pacote `imagem` criado dependencia `rapidocr`
+- Pacote `imagem` adicionado propriedades na `Imagem` e suporte a contorno no método `exibir()` 
+- Pacote `tempo` adicionado método `Cronometro.Medir()` para medir execução de um bloco
+
+</details>
 <details>
 <summary>v8.1</summary>
 
@@ -346,14 +357,26 @@ capturar_tela(
 ) -> Imagem
 ```
 
-### Dependência `bot[ocr]` necessária para utilizar `LeitorOCR` e `Imagem`
-```Python
+### Dependência `bot[rapidocr]` necessária para utilizar `RapidOCR` e `Imagem`
+```python
+# Classe de abstração do pacote `RapidOCR` para ler/detectar textos em imagens
+RapidOCR()
+    # Extrair dados de `(texto, coordenada, confiança)` da `imagem`
+    .ler_imagem (imagem: Imagem) -> LerCollection
+    # Detectar coordenadas de texto na `imagem`
+    .detectar_imagem (imagem: Imagem) -> DetectarCollection
+    ...
+```
+
+### Dependência `bot[easyocr]` necessária para utilizar `EasyOCR` e `Imagem`
+```python
 # Classe de abstração do pacote `EasyOCR` para ler/detectar textos em imagens
-LeitorOCR()
+EasyOCR()
     # Extrair informações da tela
     .ler_tela (regiao: Coordenada | None = None) -> list[tuple[str, Coordenada, float]]
     # Extrair coordenadas de textos da tela
     .detectar_tela (regiao: Coordenada | None = None) -> list[Coordenada]
+    ...
 ```
 
 ### `logger`
@@ -425,7 +448,7 @@ um loop de `print()` com a posição e cor da posição atual do mouse
 - uv run -m `bot.mouse`
 
 ### `navegador`
-Pacote para Navegadore Web utilizando o `selenium` como abstração.
+Pacote para Navegadore Web utilizando o `selenium` como abstração
 > Navegadores são abertos em sua inicialização e fechados quando a sua referencia sair do escopo ou caso seja feito `del navegador`.  
 > Possível de se utilizar com o `with` para encerrar automaticamente
 
@@ -433,16 +456,16 @@ Pacote para Navegadore Web utilizando o `selenium` como abstração.
 
 ```python
 # Navegador Edge
-with Edge(...) as navegador: ...
-Edge(
+with Navegador.Edge(...) as navegador: ...
+navegador = Navegador.Edge(
     timeout = 30.0,
     download: str | Caminho = "./downloads",
     options_callback: Callable[[EdgeOptions], None] | None = None
 )
 
 # Navegador Chrome
-with Chrome(...) as navegador: ...
-Chrome(
+with Navegador.Chrome(...) as navegador: ...
+navegador = Navegador.Chrome(
     timeout = 30.0,
     download: str | Caminho = "./downloads",
     options_callback: Callable[[ChromeOptions], None] | None = None
@@ -452,7 +475,7 @@ Chrome(
 Navegador.FromDriver(driver: ChromiumDriver, ...)
 Navegador.FromChromiumBinary("caminho", ...)
 
-# Ambos navegadores compartilham os mesmo métodos e propriedades. Alguns exemplos:
+# Alguns exemplos de métodos e propriedades:
 titulo -> str
 url -> tipagem.url
 titulos() -> list[str]
@@ -474,9 +497,12 @@ Caminho.DiretorioExecucao() / "arquivo.txt"
 
 # Classe para manipulação de janelas e elementos para o backend Win32 e UIA
 # docstring das classes com mais informações sobre a utilização
-JanelaW32(lambda janela: bool)
-JanelaUIA(lambda janela: bool)
-# Combinar com script `uv run inspect` para visualizar a raiz de elementos
+JanelaW32.FromFoco()                                        # Janela focada
+JanelaW32("Título ou ClassName")                            # Procurar Janela visível
+JanelaW32(lambda j: "titulo" in j.titulo and j.visivel)     # Procurar a janela com filtro dinâmico
+JanelaW32(lambda j: ..., aguardar=10)                       # Aguardar por 10 segundos até encontrar a janela
+JanelaW32.Iniciar("notepad", shell=True, aguardar=30)       # Iniciar uma janela via novo processo
+# Combinar com script `uv run inspect` para visualizar a árvore de elementos
 
 # Executar um comando com os `argumentos` no `prompt` e aguardar finalizar
 executar(

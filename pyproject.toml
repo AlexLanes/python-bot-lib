@@ -1,6 +1,6 @@
 [project]
 name = "bot"
-version = "8.1"
+version = "8.2"
 description = "Biblioteca com funcionalidades gerais para criação de automações para o Windows"
 authors = [
   { name = "Alex Lanes Angelo", email = "alex_lanes@hotmail.com" }
@@ -10,7 +10,6 @@ requires-python = ">=3.12"
 license = { text = "MIT" }
 urls = { Homepage = "https://github.com/AlexLanes/python-bot-lib" }
 dependencies = [
-  "uv>=0.8.11",
   # email
   "imap-tools",
   # formatos
@@ -31,7 +30,8 @@ inspect = "bot.sistema.inspect:executar"
 navegador = ["selenium"]
 imagem = ["numpy", "opencv-python"]
 dataset = ["fastexcel", "xlsxwriter", "polars"]
-ocr = ["numpy==1.26.4", "easyocr", "opencv-python"]
+easyocr = ["numpy==1.26.4", "easyocr", "opencv-python"]
+rapidocr = ["onnxruntime>=1.32.0", "rapidocr>=3.10.1", "numpy", "opencv-python"]
 database = ["sqlize @ https://github.com/AlexLanes/sqlize/releases/download/v1.1/sqlize-1.1-py3-none-any.whl"]
 
 [build-system]
@@ -40,3 +40,8 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-root = ""
+
+[dependency-groups]
+dev = [
+    "uv>=0.13.15",
+]
