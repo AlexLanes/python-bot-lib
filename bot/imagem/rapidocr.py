@@ -12,7 +12,7 @@ class Item:
     coordenada: Coordenada
 
     def __repr__ (self) -> str:
-        return f"({self.texto!r} {self.confianca})"
+        return f"({self.texto!r} {self.confianca:.1%})"
 
 @dataclass(slots=True, repr=False, eq=False)
 class LerCollection:
@@ -82,9 +82,10 @@ class LerCollection:
                                     altura = y2 - y1)
         )
 
-    def print (self, agrupar=False) -> None:
+    def print (self, agrupar=False) -> typing.Self:
         itens = self.agrupar_linhas() if agrupar else self.itens
         print(*itens, sep="\n")
+        return self
 
 @dataclass(slots=True, repr=False, eq=False)
 class DetectarCollection:
@@ -112,12 +113,15 @@ class RapidOCR:
     - A inicialização e primeira leitura é mais rápida em comparação com o `EasyOCR`
     - Se sai melhor lendo imagens inteiras e não pedaços na imagem"""
 
-    def __init__ (self, **configuracoes) -> None:
+    def __init__ (self, *, logger=True, **configuracoes) -> None:
         try: from rapidocr import RapidOCR as Engine
         except ImportError: raise ImportError(
             "Dependência opcional 'bot[rapidocr]' necessária. "
             "Instale como 'bot[rapidocr]' para utilizar 'bot.imagem.RapidOCR'"
         )
+        if not logger:
+            from rapidocr.utils.log import logger
+            logger.disabled = True
         self.engine = Engine(params=configuracoes or None)
 
     def ler_imagem (self, imagem: Imagem, *,
@@ -318,5 +322,14 @@ class RapidOCR:
                 coordenada.incrementar(x=regiao.x, y=regiao.y)
 
         return coordenadas
+
+    def exibir_textos (self, referencia: Imagem | Coordenada) -> None:
+        """Extrair o texto da `referencia (Imagem ou Coordenada da Tela)` e exibir em uma janela"""
+        imagem = referencia if isinstance(referencia, Imagem) else capturar_tela(referencia)
+        collection = self.ler_imagem(imagem).print()
+        imagem.exibir([
+            (item.coordenada, item.texto)
+            for item in collection
+        ])
 
 __all__ = ["RapidOCR"]

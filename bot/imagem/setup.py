@@ -5,7 +5,7 @@ import tkinter, tempfile, typing
 # interno
 import bot
 from bot import tipagem
-from bot.estruturas import Coordenada
+from bot.estruturas import Coordenada, String
 # externo
 import win32gui, win32ui, win32con
 # externo opcionais [imagem]
@@ -187,17 +187,43 @@ class Imagem:
         cv2.imwrite(caminho.string, self.pixels)
         return caminho
 
-    def exibir (self) -> None:
-        """Exibir a imagem em uma janela
-        - Aguarda a janela ser fechada para continuar"""
+    def exibir (self, sobrepor: list[Coordenada | tuple[Coordenada, str]] | None = None) -> None:
+        """Exibir imagem
+        - Coordenadas e textos opcionais"""
+        imagem = self.pixels.copy()
+
+        if sobrepor:
+            coords = [item[0] if isinstance(item, tuple) else item for item in sobrepor]
+            textos = [String(item[1]).remover_acentuacao() for item in sobrepor if isinstance(item, tuple)]
+            for i, c in enumerate(coords):
+                cv2.rectangle(imagem, (c.x, c.y),
+                              (c.x + c.largura, c.y + c.altura),
+                              (0, 0, 255), 1)
+                if textos:
+                    (_, altura_texto), baseline = cv2.getTextSize(
+                        textos[i], cv2.FONT_HERSHEY_PLAIN, 0.3, 1
+                    )
+                    y = max(c.y, altura_texto + baseline)
+                    cv2.putText(
+                        imagem, textos[i],
+                        (c.x, y - 3),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5,
+                        (255, 255, 0),
+                        1, cv2.LINE_AA
+                    )
+
+        sucesso, png = cv2.imencode(".png", imagem)
+        if not sucesso:
+            raise ValueError("Não foi possível codificar a imagem")
+
         with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as writer:
-            writer.write(self.png)
+            writer.write(png.tobytes())
             caminho = writer.name
 
         root = tkinter.Tk()
         root.title("Imagem")
-        imagem = tkinter.PhotoImage(file=caminho)
-        label = tkinter.Label(root, image=imagem)
+        imagem_tk = tkinter.PhotoImage(file=caminho)
+        label = tkinter.Label(root, image=imagem_tk)
         label.pack()
         root.mainloop()
 
