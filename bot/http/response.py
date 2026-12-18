@@ -15,13 +15,14 @@ class ResponseHttp (httpx.Response):
         return obj
 
     @property
+    @typing.override
     def headers (self) -> dict[str, str]:
         """Headers com chaves tratadas `str.lower().strip()`
         - `Valores` dos headers transformados em `str`
         - Caso existam múltiplos headers de mesmo nome, os valores serão concatenados por `,`"""
         return {
-            key.lower().strip(): value
-            for key, value in super().headers.items()
+            str(key).lower().strip(): str(value)
+            for key, value in super().__dict__["headers"].items()
         }
 
     def esperar_sucesso (self, mensagem: str | None = None) -> typing.Self:
@@ -77,7 +78,7 @@ class ResponseHttp (httpx.Response):
     @typing.override
     def text (self) -> str:
         """Ler todo o conteúdo do corpo e decodificar para `str`"""
-        return self.text
+        return super().text
 
     def xml (self) -> ElementoXML:
         """Realizar o parse do conteúdo de resposta como um `ElementoXML`
