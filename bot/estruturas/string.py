@@ -11,20 +11,36 @@ class String (str):
     sempre instâncias de `String` nos métodos adicionados, permitindo
     encadeamento nas chamadas"""
 
+    @typing.override
     def __new__ (cls, value: str | String = "") -> String:
-        return value if isinstance(value, String) else super().__new__(cls, value)
+        return (
+            value
+            if isinstance(value, String)
+            else super().__new__(cls, value)
+        )
+
+    @typing.override
+    def join (self, *iterable: typing.Iterable[str]) -> String:
+        def partes () -> typing.Iterable[str]:
+            for item in iterable:
+                if isinstance(item, str):
+                    yield item
+                    continue
+                for parte in item:
+                    yield parte
+        return String(super().join(partes()))
 
     # ----- #
     # Regex #
     # ----- #
-    RE_MULTILINE = re.MULTILINE
-    RE_IGNORECASE = re.IGNORECASE
-    PATTERN_NOTWORD = re.compile(r"\W")
-    PATTERN_ESPACOS = re.compile(r"\s+")
-    PATTERN_UNDERLINES = re.compile(r"_+")
+    REF_MULTILINE = re.MULTILINE
+    REF_IGNORECASE = re.IGNORECASE
+    RE_NOTWORD = re.compile(r"\W")
+    RE_ESPACOS = re.compile(r"\s+")
+    RE_UNDERLINES = re.compile(r"_+")
 
     @staticmethod
-    def pattern (pattern: str, flags: re.RegexFlag = re.NOFLAG) -> re.Pattern[str]:
+    def Pattern (pattern: str, flags: re.RegexFlag = re.NOFLAG) -> re.Pattern[str]:
         """Criar um `Pattern` regex com as devidas `flags`
         - `flags` algumas como constante em `String`. Concatenar com `|` caso queira + de 1
         - Mais eficiente caso queira utilizar várias vezes"""
@@ -59,7 +75,6 @@ class String (str):
     # Normalização #
     # ------------ #
     def remover_acentuacao (self) -> String:
-        """Remover acentuações"""
         nfkd = unicodedata.normalize("NFKD", self)
         ascii = nfkd.encode("ASCII", "ignore")
         return String(ascii.decode("utf-8", "ignore"))
@@ -69,20 +84,50 @@ class String (str):
         return (
             String(self.strip().lower())
             .remover_acentuacao()
-            .re_replace(self.PATTERN_ESPACOS, "_")
-            .re_replace(self.PATTERN_NOTWORD, "")
-            .re_replace(self.PATTERN_UNDERLINES, "_")
+            .re_replace(self.RE_ESPACOS, "_")
+            .re_replace(self.RE_NOTWORD, "")
+            .re_replace(self.RE_UNDERLINES, "_")
         )
 
+    def digitos (self) -> String:
+        return String().join(
+            char for char in self
+            if char.isdigit()
+        )
+
+    def letras (self, espacos: bool = False) -> String:
+        return String().join(
+            char for char in self
+            if char.isalpha() or (
+                espacos and char.isspace()
+            )
+        )
+
+    def alfanumericos (self, espacos: bool = False) -> String:
+        return String().join(
+            char for char in self
+            if char.isalnum() or (
+                espacos and char.isspace()
+            )
+        )
+
+    def remover (self, *partes: str, **replaces: str) -> String:
+        """Realizar o replace das `partes=""` e dos nomeados `old="new"`"""
+        replaced = str(self)
+        for old, new in (replaces | dict.fromkeys(partes, "")).items():
+            replaced = replaced.replace(old, new)
+        return String(replaced)
+
+    # -------------- #
+    # Busca de Texto #
+    # -------------- #
+    @typing.override
     def __contains__ (self, key: str) -> bool:
         """Checar se `str in String()` em sua versão normalizada"""
         if super().__contains__(key):
             return True
         return String(key).normalizar() in str(self.normalizar())
 
-    # -------------- #
-    # Busca de Texto #
-    # -------------- #
     def encontrar_texto[T] (self, opcoes: typing.Iterable[T],
                                   key: typing.Callable[[T], str] | None = None,
                                   similaridade_minima: float = 0.75) -> T | None:
@@ -129,3 +174,5 @@ class String (str):
         similaridades = [calcular_similaridade(texto_normalizado, t) for t in textos_normalizados]
         maior = max(similaridades) if similaridades else 0
         return opcoes[similaridades.index(maior)] if maior >= similaridade_minima else None
+
+__all__ = ["String"]
