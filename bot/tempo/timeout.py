@@ -2,7 +2,7 @@
 import typing
 # interno
 import bot
-from bot.tempo.cronometro import Cronometro
+from bot.tempo import Cronometro, sleep
 
 class Timeout:
     """Classe para se observar o tempo de execução e lançar `TimeoutError`
@@ -76,3 +76,10 @@ class Timeout:
         erro.add_note(f"Tempo esperado: {bot.tempo.formatar_tempo_decorrido(self.limite)}")
         erro.add_note(f"Tempo decorrido: {self.cronometro.decorrido_formatado}")
         raise erro
+
+    def sleep (self, segundos: int | float = 1) -> "Timeout":
+        """Sleep tradicional com padrão de `1 segundo`"""
+        sleep(segundos)
+        return self
+
+__all__ = ["Timeout"]
