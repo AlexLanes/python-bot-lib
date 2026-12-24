@@ -40,6 +40,9 @@ class Timeout:
     def __repr__ (self) -> str:
         return f"<Timeout de {self.limite} segundo(s)>"
 
+    def __bool__ (self) -> bool:
+         return not self.expirado()
+
     def resetar (self) -> typing.Self:
         """Resetar o início do cronômetro
         - Permanece com o tempo de timeout adicionado"""
@@ -65,13 +68,11 @@ class Timeout:
         """Checar se o tempo decorrido ultrapassou o tempo esperado"""
         return self.cronometro >= self.limite
 
-    def pendente (self) -> typing.Literal[True]:
+    def pendente (self) -> "Timeout":
         """Checar se o tempo decorrido ultrapassou o tempo esperado
-        - Retorna `True` caso não expirado
         - Lança `TimeoutError` com mensagem caso expirado"""
         if not self.expirado():
-            return True
-
+            return self
         erro = TimeoutError(self.mensagem)
         erro.add_note(f"Tempo esperado: {bot.tempo.formatar_tempo_decorrido(self.limite)}")
         erro.add_note(f"Tempo decorrido: {self.cronometro.decorrido_formatado}")
