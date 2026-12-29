@@ -108,13 +108,15 @@ class ConfigFile:
         )
         parser.optionxform = lambda optionstr: optionstr.lower().replace(".", "_")
 
-        match caminho:
-            case Caminho():
-                parser.read(caminho.string, encoding="utf-8")
-            case None:
-                for caminho in Caminho.DiretorioExecucao():
-                    if not caminho.arquivo() or not caminho.nome.endswith(".ini"): continue
-                    parser.read(caminho.string, encoding="utf-8")
+        arquivos = (
+            [caminho]
+            if isinstance(caminho, Caminho) else
+            Caminho.DiretorioExecucao().procurar(lambda c: c.arquivo() and c.nome.endswith(".ini"))
+        )
+        for caminho in arquivos:
+            try: parser.read(caminho, encoding="utf-8")
+            except Exception as e:
+                print(f"bot.config: falha ao ler `{caminho}` `{e}`")
 
         secoes = {
             nome.replace(".", "_"): secao

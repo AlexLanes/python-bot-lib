@@ -156,7 +156,7 @@ class Caminho:
     @property
     def sufixo (self) -> str:
         """Nome final do caminho sem o prefixo
-        - Para arquivos, retornado apenas a extensão"""
+        - Para arquivos, retornado apenas `.extensão`"""
         return self.path.suffix
 
     @property
